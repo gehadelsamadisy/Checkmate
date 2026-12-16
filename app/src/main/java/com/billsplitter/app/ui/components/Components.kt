@@ -167,6 +167,70 @@ fun Pill(text: String, background: Color, content: Color, onClick: (() -> Unit)?
     }
 }
 
+/** A small segmented control: one option is always selected. */
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, description: String) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppTheme.colors.field)
+            .padding(3.dp)
+            .semantics { contentDescription = description },
+    ) {
+        options.forEachIndexed { i, label ->
+            val isSelected = i == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSelected) scheme.primary else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(i) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isSelected) scheme.onPrimary else AppTheme.colors.muted,
+                )
+            }
+        }
+    }
+}
+
+/** A compact − n + stepper for item quantities. */
+@Composable
+fun QtyStepper(value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    val muted = AppTheme.colors.muted
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppTheme.colors.field),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clickable(enabled = value > min, role = Role.Button) { onChange(value - 1) }
+                .semantics { contentDescription = "Less" },
+            contentAlignment = Alignment.Center,
+        ) { Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (value > min) MaterialTheme.colorScheme.onSurface else muted) }
+        Text(
+            "× $value",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { contentDescription = "Quantity $value" },
+        )
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clickable(enabled = value < max, role = Role.Button) { onChange(value + 1) }
+                .semantics { contentDescription = "More" },
+            contentAlignment = Alignment.Center,
+        ) { Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (value < max) MaterialTheme.colorScheme.onSurface else muted) }
+    }
+}
+
 /** A rounded, borderless single-line text field used for item names, prices and taxes. */
 @Composable
 fun FieldBox(

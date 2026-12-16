@@ -2,14 +2,17 @@ package com.billsplitter.app.data
 
 import android.content.Context
 import com.billsplitter.app.model.Bill
+import com.billsplitter.app.model.Discount
+import com.billsplitter.app.model.Fee
 import com.billsplitter.app.model.Item
+import com.billsplitter.app.model.MAX_QUANTITY
 import com.billsplitter.app.model.Person
 import com.billsplitter.app.model.Tax
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** Stores every bill in one JSON file in the app's private storage. */
+/** Stores every bill in one JSON file in the app's private storage. Fields added later have defaults. */
 class BillRepository(context: Context) {
 
     private val file = File(context.filesDir, "bills.json")
@@ -46,6 +49,8 @@ class BillRepository(context: Context) {
                                 put("id", i.id)
                                 put("name", i.name)
                                 put("price", i.price)
+                                put("quantity", i.quantity)
+                                put("sharedWith", JSONArray().apply { i.sharedWith.forEach { put(it) } })
                             })
                         })
                     })
@@ -57,36 +62,74 @@ class BillRepository(context: Context) {
                         put("percent", t.percent)
                     })
                 })
+                put("discounts", JSONArray().apply {
+                    for (d in b.discounts) put(JSONObject().apply {
+                        put("id", d.id)
+                        put("name", d.name)
+                        put("value", d.value)
+                        put("isPercent", d.isPercent)
+                        put("afterTax", d.afterTax)
+                    })
+                })
+                put("fees", JSONArray().apply {
+                    for (f in b.fees) put(JSONObject().apply {
+                        put("id", f.id)
+                        put("name", f.name)
+                        put("amount", f.amount)
+                        put("splitEqually", f.splitEqually)
+                    })
+                })
             })
         }
-        return JSONObject().put("version", 1).put("bills", arr).toString()
+        return JSONObject().put("version", 2).put("bills", arr).toString()
     }
+
+    private fun JSONArray?.objects(): List<JSONObject> =
+        if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }
 
     private fun fromJson(text: String): List<Bill> {
         val arr = JSONObject(text).optJSONArray("bills") ?: return emptyList()
         return (0 until arr.length()).map { bi ->
             val b = arr.getJSONObject(bi)
-            val people = b.optJSONArray("people") ?: JSONArray()
-            val taxes = b.optJSONArray("taxes") ?: JSONArray()
             Bill(
                 id = b.getLong("id"),
                 title = b.optString("title"),
                 createdAt = b.optLong("createdAt"),
-                people = (0 until people.length()).map { pi ->
-                    val p = people.getJSONObject(pi)
-                    val items = p.optJSONArray("items") ?: JSONArray()
+                people = b.optJSONArray("people").objects().map { p ->
                     Person(
                         id = p.getLong("id"),
                         name = p.optString("name"),
-                        items = (0 until items.length()).map { ii ->
-                            val i = items.getJSONObject(ii)
-                            Item(i.getLong("id"), i.optString("name"), i.optString("price"))
+                        items = p.optJSONArray("items").objects().map { i ->
+                            val shared = i.optJSONArray("sharedWith")
+                            Item(
+                                id = i.getLong("id"),
+                                name = i.optString("name"),
+                                price = i.optString("price"),
+                                quantity = i.optInt("quantity", 1).coerceIn(1, MAX_QUANTITY),
+                                sharedWith = if (shared == null) emptyList() else (0 until shared.length()).map { shared.getLong(it) },
+                            )
                         },
                     )
                 },
-                taxes = (0 until taxes.length()).map { ti ->
-                    val t = taxes.getJSONObject(ti)
+                taxes = b.optJSONArray("taxes").objects().map { t ->
                     Tax(t.getLong("id"), t.optString("name"), t.optString("percent"))
+                },
+                discounts = b.optJSONArray("discounts").objects().map { d ->
+                    Discount(
+                        id = d.getLong("id"),
+                        name = d.optString("name"),
+                        value = d.optString("value"),
+                        isPercent = d.optBoolean("isPercent", true),
+                        afterTax = d.optBoolean("afterTax", false),
+                    )
+                },
+                fees = b.optJSONArray("fees").objects().map { f ->
+                    Fee(
+                        id = f.getLong("id"),
+                        name = f.optString("name"),
+                        amount = f.optString("amount"),
+                        splitEqually = f.optBoolean("splitEqually", true),
+                    )
                 },
             )
         }

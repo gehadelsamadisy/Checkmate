@@ -1,5 +1,20 @@
 # Features
 
+## 2026-12-16 · Shared items, quantity, discounts, fees, rename, share as image
+
+Bills can now hold the things real restaurant receipts have: shared dishes, quantities, discounts, delivery and tips.
+
+- **Quantity:** each item has a − × n + stepper. The price is per one, and the line shows the total.
+- **Shared items:** tap **Share** on an item and tick who shares it. The price is split equally (to the piastre), and the shared part shows in each person's card marked "from …".
+- **Discounts:** any number, each a % or a fixed amount, applied **before tax** (taxes are worked out on the lower amount) or **after tax**. Fixed discounts are divided in proportion to what each person owes.
+- **Delivery, tip and fees:** fixed amounts, each split **equally** or **by what each ordered**. One-tap buttons add Delivery (split equally) and Tip (by order). Fees are not taxed.
+- **Rename a bill:** the pencil button in the editor. Leave the name empty to show the date.
+- **Share as image:** the share button now offers **As image** (a picture of the split, with each person's colour, items and charges) or **As text**.
+- **Summary:** each person's card lists items with quantity and sharing details, discounts, taxes and fees.
+- Taxes are still not compounded, by choice: each tax is a % of the (discounted) food subtotal.
+
+**Not built yet:** who paid and who owes (postponed).
+
 ## 2026-12-16 · Dark mode text fix
 
 In dark mode some text was black on a dark background. Text now follows the theme everywhere.

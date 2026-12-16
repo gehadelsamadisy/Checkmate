@@ -21,7 +21,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.billsplitter.app.ui.SplitImage
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +58,18 @@ import com.billsplitter.app.ui.theme.AppTheme
 
 private fun personLabel(split: PersonSplit, index: Int) = split.person.name.trim().ifBlank { "Person ${index + 1}" }
 
+private fun chargeLabels(bill: Bill, currency: String): List<String> = buildList {
+    bill.taxes.forEachIndexed { i, t ->
+        add("${SplitCalculator.taxLabel(t, i)} ${SplitCalculator.formatPercent(SplitCalculator.parsePercent(t.percent))}%")
+    }
+    bill.discounts.forEachIndexed { i, d ->
+        add("${SplitCalculator.discountLabel(d, i)} −${SplitCalculator.discountValueText(d, currency)}")
+    }
+    bill.fees.forEachIndexed { i, f ->
+        add("${SplitCalculator.feeLabel(f, i)} ${SplitCalculator.formatMoney(SplitCalculator.parseMoney(f.amount))}")
+    }
+}
+
 private fun shareText(bill: Bill, splits: List<PersonSplit>, currency: String): String {
     val sb = StringBuilder()
     sb.appendLine(billDisplayTitle(bill))
@@ -61,10 +79,8 @@ private fun shareText(bill: Bill, splits: List<PersonSplit>, currency: String): 
     }
     sb.appendLine()
     sb.append("Total: ${SplitCalculator.formatMoney(splits.sumOf { it.total })} $currency")
-    val taxes = bill.taxes.mapIndexed { i, t ->
-        "${SplitCalculator.taxLabel(t, i)} ${SplitCalculator.formatPercent(SplitCalculator.parsePercent(t.percent))}%"
-    }
-    if (taxes.isNotEmpty()) sb.append("\n(incl. ${taxes.joinToString(", ")})")
+    val charges = chargeLabels(bill, currency)
+    if (charges.isNotEmpty()) sb.append("\n(incl. ${charges.joinToString(", ")})")
     return sb.toString()
 }
 
@@ -89,7 +105,8 @@ fun SummaryScreen(vm: BillViewModel, billId: Long) {
     val colors = AppTheme.colors
     val splits = remember(bill) { SplitCalculator.splitBill(bill) }
     val total = splits.sumOf { it.total }
-    val doShare = { share(context, shareText(bill, splits, vm.currency)) }
+    var choosingShare by remember { mutableStateOf(false) }
+    val doShare = { choosingShare = true }
 
     Column(Modifier.fillMaxSize().background(scheme.background)) {
         TopBar(title = "Split", onBack = { vm.back() }) {
@@ -133,22 +150,19 @@ fun SummaryScreen(vm: BillViewModel, billId: Long) {
                         )
                     }
                     Text(
-                        "Subtotal ${SplitCalculator.formatMoney(SplitCalculator.billSubtotal(bill))}",
+                        "Subtotal ${SplitCalculator.formatMoney(splits.sumOf { it.subtotal })}",
                         color = colors.heroSub,
                         fontSize = 14.sp,
                     )
-                    if (bill.taxes.isNotEmpty()) {
+                    val charges = chargeLabels(bill, vm.currency)
+                    if (charges.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            bill.taxes.forEachIndexed { i, t ->
-                                Pill(
-                                    "${SplitCalculator.taxLabel(t, i)} ${SplitCalculator.formatPercent(SplitCalculator.parsePercent(t.percent))}%",
-                                    Color.White.copy(alpha = 0.16f),
-                                    colors.heroText,
-                                )
+                            charges.forEach { label ->
+                                Pill(label, Color.White.copy(alpha = 0.16f), colors.heroText)
                             }
                         }
                     }
@@ -189,6 +203,26 @@ fun SummaryScreen(vm: BillViewModel, billId: Long) {
             }
         }
     }
+
+    if (choosingShare) {
+        AlertDialog(
+            onDismissRequest = { choosingShare = false },
+            title = { Text("Share split") },
+            text = { Text("Send a picture of the split, or the totals as text.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    choosingShare = false
+                    SplitImage.share(context, bill, splits, billDisplayTitle(bill), vm.currency)
+                }) { Text("As image") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    choosingShare = false
+                    share(context, shareText(bill, splits, vm.currency))
+                }) { Text("As text") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -223,16 +257,16 @@ private fun PersonSummaryCard(split: PersonSplit, index: Int, currency: String) 
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            val priced = split.person.items.withIndex().filter { SplitCalculator.parseMoney(it.value.price) != 0L }
-            if (priced.isEmpty()) {
+            if (split.items.isEmpty()) {
                 Text("No items", color = colors.muted, fontSize = 15.sp)
             }
-            priced.forEach { (i, item) ->
-                Line(item.name.trim().ifBlank { "Item ${i + 1}" }, SplitCalculator.parseMoney(item.price))
-            }
+            split.items.forEach { line -> Line(line.label, line.amount, line.detail) }
+            split.discountsBeforeTax.forEach { Line(it.label, it.amount) }
             split.taxLines.forEach { line ->
                 Line("${line.label} ${SplitCalculator.formatPercent(line.percent)}%", line.amount)
             }
+            split.discountsAfterTax.forEach { Line(it.label, it.amount) }
+            split.fees.forEach { Line(it.label, it.amount) }
             HorizontalDivider(color = colors.divider, modifier = Modifier.padding(top = 2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Pays", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -250,16 +284,20 @@ private fun PersonSummaryCard(split: PersonSplit, index: Int, currency: String) 
 }
 
 @Composable
-private fun Line(label: String, amount: Long) {
+private fun Line(label: String, amount: Long, detail: String? = null) {
     Row {
-        Text(
-            label,
-            color = AppTheme.colors.muted,
-            fontSize = 15.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                label,
+                color = AppTheme.colors.muted,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (detail != null) {
+                Text(detail, color = AppTheme.colors.muted.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Spacer(Modifier.width(12.dp))
         Text(SplitCalculator.formatMoney(amount), color = AppTheme.colors.muted, fontSize = 15.sp)
     }

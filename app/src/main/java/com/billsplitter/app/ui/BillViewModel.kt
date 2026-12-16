@@ -9,6 +9,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.data.BillRepository
 import com.billsplitter.app.model.Bill
+import com.billsplitter.app.model.Discount
+import com.billsplitter.app.model.Fee
 import com.billsplitter.app.model.IdGen
 import com.billsplitter.app.model.Item
 import com.billsplitter.app.model.MAX_PEOPLE
@@ -115,9 +117,16 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
         if (b.people.size >= MAX_PEOPLE) b else b.copy(people = b.people + newPerson(b.people.size + 1))
     }
 
+    /** Removes the person and takes them off every item they were sharing. */
     fun removePerson(billId: Long, personId: Long) = update(billId) { b ->
-        if (b.people.size <= 1) b else b.copy(people = b.people.filterNot { it.id == personId })
+        if (b.people.size <= 1) b else b.copy(
+            people = b.people.filterNot { it.id == personId }.map { p ->
+                p.copy(items = p.items.map { i -> if (personId in i.sharedWith) i.copy(sharedWith = i.sharedWith - personId) else i })
+            },
+        )
     }
+
+    fun renameBill(billId: Long, title: String) = update(billId) { it.copy(title = title.trim().take(60)) }
 
     private fun updatePerson(billId: Long, personId: Long, f: (Person) -> Person) = update(billId) { b ->
         b.copy(people = b.people.map { if (it.id == personId) f(it) else it })
@@ -147,6 +156,34 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateTax(billId: Long, taxId: Long, f: (Tax) -> Tax) = update(billId) { b ->
         b.copy(taxes = b.taxes.map { if (it.id == taxId) f(it) else it })
+    }
+
+    // ---- Discounts ----
+
+    fun addDiscount(billId: Long) = update(billId) { b ->
+        b.copy(discounts = b.discounts + Discount(IdGen.next()))
+    }
+
+    fun removeDiscount(billId: Long, id: Long) = update(billId) { b ->
+        b.copy(discounts = b.discounts.filterNot { it.id == id })
+    }
+
+    fun updateDiscount(billId: Long, id: Long, f: (Discount) -> Discount) = update(billId) { b ->
+        b.copy(discounts = b.discounts.map { if (it.id == id) f(it) else it })
+    }
+
+    // ---- Fees ----
+
+    fun addFee(billId: Long, name: String = "", splitEqually: Boolean = true) = update(billId) { b ->
+        b.copy(fees = b.fees + Fee(IdGen.next(), name, "", splitEqually))
+    }
+
+    fun removeFee(billId: Long, id: Long) = update(billId) { b ->
+        b.copy(fees = b.fees.filterNot { it.id == id })
+    }
+
+    fun updateFee(billId: Long, id: Long, f: (Fee) -> Fee) = update(billId) { b ->
+        b.copy(fees = b.fees.map { if (it.id == id) f(it) else it })
     }
 
     // ---- Saving ----
