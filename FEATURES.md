@@ -1,0 +1,18 @@
+# Features
+
+## 2026-12-16 · First version
+
+A simple Android bill splitter with a neutral black-and-white look, a bright colour for each person, and dark mode.
+
+- **Bills history:** saved bills with date, number of people and total, plus a card with this month's total. Swipe a bill to delete it, with Undo.
+- **New bill:** an optional name and 1–50 people, set with − / + buttons or a slider.
+- **Bill editor:** a card per person in their own colour. Items have an optional name and a required price. You can rename people and add or remove them.
+- **Taxes and charges:** any number of taxes, each with an optional name and a %, plus one-tap VAT 14% and Service 12%.
+- **Live total:** the bill total updates while you type.
+- **Split summary:** what each person pays, line by line, which you can share as text to WhatsApp or other apps.
+- **Saving:** every change is saved automatically. Empty bills are discarded when you leave them.
+- **Settings:** currency label (default EGP) and theme (System, Light or Dark).
+- **Exact money math:** amounts are stored as whole piastres, and Arabic-Indic digits are accepted.
+- **Automatic builds:** every push to `main` runs the tests in GitHub Actions and publishes the APK as a GitHub Release.
+
+**Not built yet:** splitting one item between several people, compound taxes (VAT on top of service), editing a bill's name after creation, and a quantity field on items.
