@@ -1,5 +1,12 @@
 # Features
 
+## 2026-12-16 · New app icon
+
+The app has a new "Cut here" icon on a white background.
+
+- **Icon:** a black receipt header, a dashed cut line with scissors, and three shares in red, blue and green hanging below.
+- **Themed icon:** a single-colour version for Android 13+ themed icons.
+
 ## 2026-12-16 · First version
 
 A simple Android bill splitter with a neutral black-and-white look, a bright colour for each person, and dark mode.
