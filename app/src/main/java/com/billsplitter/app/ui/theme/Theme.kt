@@ -1,5 +1,6 @@
 package com.billsplitter.app.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -120,6 +121,11 @@ object AppTheme {
 @Composable
 fun BillTheme(dark: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalAppColors provides if (dark) DarkAppColors else LightAppColors) {
-        MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme, content = content)
+        val scheme = if (dark) DarkScheme else LightScheme
+        MaterialTheme(colorScheme = scheme) {
+            // Text without an explicit colour (e.g. inside plain Box/Column cards) falls back to
+            // LocalContentColor, which defaults to black. Make it follow the theme instead.
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }

@@ -1,5 +1,11 @@
 # Features
 
+## 2026-12-16 · Dark mode text fix
+
+In dark mode some text was black on a dark background. Text now follows the theme everywhere.
+
+- **Fixed:** the people count on the New bill screen, the bill total in the editor's bottom bar, and "Pays" on the split summary.
+
 ## 2026-12-16 · Renamed to Checkmate
 
 The app is now called **Checkmate** on the home screen. The download file is `Checkmate.apk` and releases are named "Checkmate 1.0.x".
