@@ -43,7 +43,17 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
-        run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      # Surface compile errors and failing tests as annotations, readable on the run page and via the API.
+      - name: Report errors
+        if: failure()
+        run: |
+          grep -E '^e: ' build.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done || true
+          grep -E -A2 ' FAILED$' build.log | head -n 40 | while IFS= read -r line; do echo "::error::$line"; done || true
+          grep -E '^\* What went wrong' -A4 build.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done || true
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk Checkmate.apk

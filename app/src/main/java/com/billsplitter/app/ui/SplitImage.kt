@@ -164,7 +164,7 @@ object SplitImage {
                 s.discountsAfterTax.forEach { add(L(it.label, it.amount, null)) }
                 s.fees.forEach { add(L(it.label, it.amount, null)) }
             }
-            val bodyHeight = if (lines.isEmpty()) 0f else 28f + lines.sumOf { if (it.detail != null) 92 else 54 } + 20f
+            val bodyHeight = if (lines.isEmpty()) 0f else 28f + lines.sumOf { if (it.detail != null) 92L else 54L } + 20f
             val cardHeight = headerHeight + bodyHeight
             if (c != null) {
                 c.drawRoundRect(RectF(left, y, right, y + cardHeight), 40f, 40f, fill(WHITE))
