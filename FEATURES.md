@@ -1,5 +1,9 @@
 # Features
 
+## 2026-12-16 · Renamed to Checkmate
+
+The app is now called **Checkmate** on the home screen. The download file is `Checkmate.apk` and releases are named "Checkmate 1.0.x".
+
 ## 2026-12-16 · New app icon
 
 The app has a new "Cut here" icon on a white background.

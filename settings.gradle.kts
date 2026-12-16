@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BillSplitter"
+rootProject.name = "Checkmate"
 include(":app")

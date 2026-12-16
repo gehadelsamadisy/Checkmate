@@ -1,4 +1,4 @@
-# Bill Splitter
+# Checkmate
 
 A simple Android app for splitting a restaurant or café bill.
 
@@ -18,7 +18,7 @@ Bills are saved automatically and kept in a history list. To delete a bill, swip
 
 ## Install on your phone
 
-On your phone, open the repository's **Releases** page. Download `BillSplitter.apk` from the latest release and open it. Android will ask you to allow installing apps from your browser.
+On your phone, open the repository's **Releases** page. Download `Checkmate.apk` from the latest release and open it. Android will ask you to allow installing apps from your browser.
 
 ## Building
 

@@ -46,12 +46,12 @@ jobs:
         run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk BillSplitter.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Checkmate.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BillSplitter-android
-          path: BillSplitter.apk
+          name: Checkmate-android
+          path: Checkmate.apk
 
   release:
     needs: android
@@ -59,12 +59,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: BillSplitter-android
+          name: Checkmate-android
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Bill Splitter 1.0.${{ github.run_number }}
+          name: Checkmate 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: BillSplitter.apk
+          files: Checkmate.apk
           make_latest: true
